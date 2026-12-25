@@ -7,7 +7,12 @@ from torch.utils.data import DataLoader
 from torchvision.datasets import MNIST
 from torchvision.transforms import ToTensor
 
-from model import MNISTCNN
+from models.mnist_cnn import MNISTCNN
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_DIR = ROOT / "data"
+CHECKPOINT_DIR = ROOT / "checkpoints"
 
 
 def train(model, loader, criterion, optimizer, device):
@@ -58,8 +63,8 @@ def main():
 	batch_size = 256
 	epochs = 10
 
-	train_data = MNIST("./data", train = True, transform = ToTensor(), download = True)
-	test_data = MNIST("./data", train = False, transform = ToTensor(), download = True)
+	train_data = MNIST(DATA_DIR, train = True, transform = ToTensor(), download = True)
+	test_data = MNIST(DATA_DIR, train = False, transform = ToTensor(), download = True)
 	train_loader = DataLoader(train_data, batch_size = batch_size, shuffle = True)
 	test_loader = DataLoader(test_data, batch_size = batch_size)
 
@@ -78,7 +83,7 @@ def main():
 		)
 
 	print(f"Training and evaluation: {perf_counter() - start:.2f}s")
-	checkpoint = Path("checkpoints/mnist.pth")
+	checkpoint = CHECKPOINT_DIR / "mnist.pth"
 	checkpoint.parent.mkdir(exist_ok = True)
 	torch.save(model.state_dict(), checkpoint)
 
