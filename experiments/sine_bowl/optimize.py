@@ -3,17 +3,14 @@ import torch
 from .objective import loss
 
 
-def main():
-	x = torch.tensor(3.0, requires_grad = True)
-	y = torch.tensor(4.0, requires_grad = True)
-	optimizer = torch.optim.SGD([x, y], lr = 0.05)
-	steps = 100
+def optimize(steps = 100, lr = 0.05, start = (3.0, 4.0)):
+	x, y = (torch.tensor(float(v), requires_grad = True) for v in start)
+	optimizer = torch.optim.SGD([x, y], lr = lr)
+	trajectory = []
 
-	print("step          x          y       loss")
 	for step in range(steps + 1):
 		value = loss(x, y)
-		if step <= 5 or step % 10 == 0 or step == steps:
-			print(f"{step:4d} {x.item():10.5f} {y.item():10.5f} {value.item():10.5f}")
+		trajectory.append((x.item(), y.item(), value.item()))
 		if step == steps:
 			break
 
@@ -21,6 +18,11 @@ def main():
 		value.backward()
 		optimizer.step()
 
+	return trajectory
+
 
 if __name__ == "__main__":
-	main()
+	print("step          x          y       loss")
+	for step, (x, y, value) in enumerate(optimize()):
+		if step <= 5 or step % 10 == 0:
+			print(f"{step:4d} {x:10.5f} {y:10.5f} {value:10.5f}")
