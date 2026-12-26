@@ -1,10 +1,9 @@
 # LossScape Player
 
-在项目根目录运行以下命令。已有数据时可跳过第一行。
+在项目根目录运行以下命令，将 `bowl.npz` 换成要播放的文件路径。没有数据时，可先运行文末的 NumPy 示例。
 
 ```powershell
-python -m experiments.sine_bowl.generate
-python -m player data/sine_bowl.npz
+python -m player bowl.npz
 ```
 
 空格播放或暂停，R 从头重播。所有球按相同步号同步播放，多球时显示平均损失。
@@ -19,19 +18,6 @@ python -m player data/sine_bowl.npz
 | F | 将鼠标指向的曲面点居中，并设为新的旋转中心 |
 | P | 切换正交与透视投影 |
 | Home | 恢复默认视角和正交投影 |
-
-Sine Bowl 默认生成 12 个球，可用 `python -m experiments.sine_bowl.generate --balls 1` 改为单球。重新生成会覆盖同一个数据文件。首球从 (3, 4) 出发，其余起点由固定随机种子 42 生成。
-
-要对比优化器，在项目根目录运行以下命令。对比结果单独保存，不会覆盖默认数据。
-
-```powershell
-python -m experiments.sine_bowl.generate --compare
-python -m player data/sine_bowl_compare.npz
-```
-
-对比模式下，SGD、Momentum、Nesterov、Adam、Adagrad 和 RMSprop 共用同一组起点，以学习率 0.04 各更新 100 步。Momentum 和 Nesterov 的动量系数为 0.95。
-
-`--balls` 指每种优化器的起点数。`--compare` 默认只用 (3, 4) 一个起点。运行 `python -m experiments.sine_bowl.generate --compare --balls 50` 会生成 300 个球并覆盖同一个对比文件。每个起点的 6 个球最初重叠，按空格播放即可观察轨迹。
 
 ## LossScape NPZ 格式
 
