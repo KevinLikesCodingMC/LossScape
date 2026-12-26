@@ -18,7 +18,7 @@ def generate(landscape, count, compare = False):
 		limit = 0.9 * landscape.EXTENT
 		starts = rng.uniform(- limit, limit, (count, 2))
 	starts[0] = landscape.START
-	methods = list(OPTIMIZERS) if compare else ["SGD"]
+	methods = list(getattr(landscape, "COMPARE_METHODS", OPTIMIZERS)) if compare else ["SGD"]
 	trajectory = np.concatenate([optimize_batch(landscape, starts, name) for name in methods])
 	if not np.isfinite(trajectory).all():
 		raise ValueError("Non-finite trajectory, check the learning rate and starting points")
@@ -34,7 +34,7 @@ def main():
 	parser = ArgumentParser()
 	landscapes.add_landscape_argument(parser)
 	parser.add_argument("--balls", type = int, help = "Starting points per optimizer (default 12, or 1 with --compare)")
-	parser.add_argument("--compare", action = "store_true", help = "Run all optimizers from the same starting points")
+	parser.add_argument("--compare", action = "store_true", help = "Run the landscape's selected optimizers from the same starting points")
 	args = parser.parse_args()
 	count = args.balls
 	if count is None:
