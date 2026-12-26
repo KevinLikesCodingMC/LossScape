@@ -10,3 +10,9 @@ def loss(x: Tensor, y: Tensor) -> Tensor:
 		+ 0.4 * torch.sin(x + y)
 		+ 1.2
 	)
+
+
+def surface(extent = 5):
+	axis = torch.linspace(- extent, extent, 24 * extent + 1)
+	x, y = torch.meshgrid(axis, axis, indexing = "xy")
+	return x.numpy(), y.numpy(), loss(x, y).numpy()

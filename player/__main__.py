@@ -9,7 +9,11 @@ from . import load
 from .camera import setup_camera
 
 
-def play(x, y, z, paths):
+def play(x, y, z, paths, names = None):
+	palette = ["#FF784E", "#FFC857", "#91FF83", "#FF76CE", "#B49AFF", "#74EDFF"]
+	names = list(names) if names is not None else []
+	legend = {name: palette[i % len(palette)] for i, name in enumerate(dict.fromkeys(names))}
+	tints = [legend[name] for name in names] if names else ["#FF754C"] * len(paths)
 	grid = pv.StructuredGrid(x, y, z)
 	plotter = pv.Plotter(title = "LossScape Player")
 	plotter.set_background("#14243D", top = "#080D19")
@@ -22,12 +26,15 @@ def play(x, y, z, paths):
 	radius = grid.length * 0.009
 	sphere = pv.Sphere(radius = radius)
 	balls = [
-		plotter.add_mesh(sphere, name = f"ball-{i}", color = "#FF754C",
+		plotter.add_mesh(sphere, name = f"ball-{i}", color = tints[i],
 			ambient = 0.4, diffuse = 0.7, specular = 0.6, specular_power = 32, smooth_shading = True)
 		for i in range(len(paths))
 	]
 
 	setup_camera(plotter, surface)
+	for i, (name, color) in enumerate(legend.items()):
+		plotter.add_text(name, position = (0.82, 0.88 - i * 0.043), viewport = True,
+			color = color, font_size = 11)
 	plotter.add_text("Space  Play/Pause    R  Replay    F  Focus    P  Projection    Home  Reset", position = "lower_left",
 		font_size = 11, color = "#E2E8F0")
 
@@ -46,7 +53,11 @@ def play(x, y, z, paths):
 			indices = np.arange(len(points)).reshape(len(balls), n)
 			lines = np.column_stack((np.full(len(balls), n), indices))
 			line = pv.PolyData(points, lines = lines.ravel())
-			plotter.add_mesh(line, name = "trail", color = "#A6D4DF", line_width = 3,
+			style = dict(color = "#A6D4DF")
+			if names:
+				line.cell_data["colors"] = np.array([pv.Color(c).int_rgb for c in tints], dtype = np.uint8)
+				style = dict(scalars = "colors", rgb = True, preference = "cell")
+			plotter.add_mesh(line, name = "trail", **style, line_width = 3,
 				opacity = 0.75, lighting = False, reset_camera = False)
 		else:
 			plotter.remove_actor("trail", reset_camera = False)
@@ -98,4 +109,6 @@ if __name__ == "__main__":
 		scene = load(args.file)
 	except (OSError, ValueError, EOFError) as error:
 		parser.error(str(error))
-	play(*scene)
+	with np.load(args.file) as data:
+		names = data["names"].tolist() if "names" in data and data["names"].shape == (len(scene[3]),) else None
+	play(*scene, names = names)
