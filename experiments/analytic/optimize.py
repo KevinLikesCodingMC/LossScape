@@ -1,9 +1,10 @@
+from argparse import ArgumentParser
+
 import torch
 
-from .objective import loss
+from . import landscapes
 
 
-START = (3.0, 4.0)
 OPTIMIZERS = {
 	"SGD": (torch.optim.SGD, {}),
 	"Momentum": (torch.optim.SGD, dict(momentum = 0.95)),
@@ -14,15 +15,17 @@ OPTIMIZERS = {
 }
 
 
-def optimize_batch(starts, name = "SGD", *, steps = 100, lr = 0.04):
+def optimize_batch(landscape, starts, name = "SGD"):
 	"""Return independent trajectories of shape (balls, steps + 1, 3)."""
+	steps = landscape.STEPS
+	lr = getattr(landscape, "LR_OVERRIDES", {}).get(name, landscape.LR)
 	method, options = OPTIMIZERS[name]
 	points = torch.tensor(starts, dtype = torch.float32, requires_grad = True)
 	optimizer = method([points], lr = lr, **options)
 	paths = points.new_empty((len(points), steps + 1, 3))
 
 	for step in range(steps + 1):
-		values = loss(points[:, 0], points[:, 1])
+		values = landscape.loss(points[:, 0], points[:, 1])
 		paths[:, step, :2] = points.detach()
 		paths[:, step, 2] = values.detach()
 		if step == steps:
@@ -36,13 +39,12 @@ def optimize_batch(starts, name = "SGD", *, steps = 100, lr = 0.04):
 	return paths.numpy()
 
 
-def optimize(steps = 100, lr = 0.05, start = START):
-	path = optimize_batch([start], steps = steps, lr = lr)[0]
-	return list(map(tuple, path.tolist()))
-
-
 if __name__ == "__main__":
+	parser = ArgumentParser()
+	landscapes.add_landscape_argument(parser)
+	landscape = landscapes.load(parser.parse_args().landscape)
+	path = optimize_batch(landscape, [landscape.START])[0]
 	print("step          x          y       loss")
-	for step, (x, y, value) in enumerate(optimize()):
+	for step, (x, y, value) in enumerate(path):
 		if step <= 5 or step % 10 == 0:
 			print(f"{step:4d} {x:10.5f} {y:10.5f} {value:10.5f}")

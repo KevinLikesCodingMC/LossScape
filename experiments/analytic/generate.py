@@ -3,21 +3,27 @@ from pathlib import Path
 
 import numpy as np
 
-from .objective import surface
-from .optimize import OPTIMIZERS, START, optimize_batch
+from . import landscapes
+from .optimize import OPTIMIZERS, optimize_batch
 
 
-def generate(count, compare = False):
+def generate(landscape, count, compare = False):
 	if count < 1:
 		raise ValueError("Expected at least one starting point")
 
-	starts = np.random.default_rng(42).uniform(- 4.5, 4.5, (count, 2))
-	starts[0] = START
+	rng = np.random.default_rng(42)
+	if hasattr(landscape, "sample"):
+		starts = landscape.sample(rng, count)
+	else:
+		limit = 0.9 * landscape.EXTENT
+		starts = rng.uniform(- limit, limit, (count, 2))
+	starts[0] = landscape.START
 	methods = list(OPTIMIZERS) if compare else ["SGD"]
-	trajectory = np.concatenate([optimize_batch(starts, name) for name in methods])
+	trajectory = np.concatenate([optimize_batch(landscape, starts, name) for name in methods])
+	if not np.isfinite(trajectory).all():
+		raise ValueError("Non-finite trajectory, check the learning rate and starting points")
 
-	extent = max(5, int(np.ceil(np.abs(trajectory[:, :, :2]).max() + 0.25)))
-	x, y, z = surface(extent)
+	x, y, z = landscapes.surface(landscape, trajectory)
 	scene = dict(x = x, y = y, z = z, trajectory = trajectory)
 	if compare:
 		scene["names"] = np.repeat(methods, count)
@@ -26,6 +32,7 @@ def generate(count, compare = False):
 
 def main():
 	parser = ArgumentParser()
+	landscapes.add_landscape_argument(parser)
 	parser.add_argument("--balls", type = int, help = "Starting points per optimizer (default 12, or 1 with --compare)")
 	parser.add_argument("--compare", action = "store_true", help = "Run all optimizers from the same starting points")
 	args = parser.parse_args()
@@ -33,11 +40,12 @@ def main():
 	if count is None:
 		count = 1 if args.compare else 12
 	try:
-		scene = generate(count, args.compare)
+		scene = generate(landscapes.load(args.landscape), count, args.compare)
 	except ValueError as error:
 		parser.error(str(error))
 
-	filename = "sine_bowl_compare.npz" if args.compare else "sine_bowl.npz"
+	suffix = "_compare" if args.compare else ""
+	filename = f"{args.landscape}{suffix}.npz"
 	output = Path(__file__).resolve().parents[2] / "data" / filename
 	output.parent.mkdir(exist_ok = True)
 	np.savez(output, **scene)
