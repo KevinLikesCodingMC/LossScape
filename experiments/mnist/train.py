@@ -10,7 +10,7 @@ from torchvision.transforms import ToTensor
 from models.mnist_cnn import MNISTCNN
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
 CHECKPOINT_DIR = ROOT / "checkpoints"
 
